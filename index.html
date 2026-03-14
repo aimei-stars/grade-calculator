@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Science Grade Calculator — Villa Middle School</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --border-strong: #c8c5bb;
+    --text: #1a1916;
+    --text-secondary: #6b6860;
+    --text-hint: #a09d96;
+    --accent: #1a1916;
+    --accent-fg: #ffffff;
+    --warn-bg: #fff8ed;
+    --warn-border: #f5c97a;
+    --warn-text: #7a4f00;
+    --ok-bg: #edf7f0;
+    --ok-border: #7ecfa0;
+    --ok-text: #1a5c35;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.07);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .app { max-width: 500px; width: 100%; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    box-shadow: var(--shadow);
+  }
+
+  .step { display: none; }
+  .step.active { display: block; }
+
+  /* Typography */
+  .display { font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1.2; color: var(--text); margin-bottom: .5rem; }
+  h2 { font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: .4rem; }
+  p { font-size: 15px; color: var(--text-secondary); line-height: 1.65; }
+
+  /* Logo mark */
+  .logo { width: 52px; height: 52px; background: var(--text); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; }
+  .logo svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Buttons */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 13px 20px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500; border-radius: var(--radius-sm);
+    cursor: pointer; transition: all .15s; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+  }
+  .btn:hover { background: var(--bg); }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .btn.primary:hover { opacity: .88; }
+  .btn.ghost { background: var(--bg); color: var(--text-secondary); border-color: var(--border); font-size: 14px; }
+  .btn.ghost:hover { color: var(--text); }
+
+  .btn-back {
+    background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; color: var(--text-hint); display: inline-flex; align-items: center;
+    gap: 4px; padding: 0; margin-bottom: 1.25rem; transition: color .15s;
+  }
+  .btn-back:hover { color: var(--text); }
+
+  .row { display: flex; gap: 10px; }
+  .row .btn { flex: 1; }
+  .row .btn.skip { flex: 0 0 auto; padding: 13px 22px; font-size: 14px; }
+
+  /* Progress */
+  .step-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+  .step-num { font-size: 12px; font-weight: 600; color: var(--text-hint); letter-spacing: .06em; text-transform: uppercase; }
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 1.5rem; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .35s; }
+
+  /* Category header */
+  .cat-header { display: flex; align-items: center; gap: 14px; margin-bottom: 1.25rem; }
+  .cat-icon-lg { width: 46px; height: 46px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .cat-header-text h2 { margin-bottom: 2px; font-size: 17px; }
+  .cat-header-text .weight-tag { font-size: 12px; font-weight: 500; color: var(--text-hint); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; display: inline-block; }
+
+  /* Input */
+  .input-wrap { position: relative; margin: 1rem 0; }
+  .input-wrap input {
+    width: 100%; padding: 13px 44px 13px 16px; font-family: 'DM Sans', sans-serif;
+    font-size: 22px; font-weight: 500; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--bg); color: var(--text);
+    outline: none; transition: border .15s;
+  }
+  .input-wrap input:focus { border-color: var(--accent); background: var(--surface); }
+  .input-suffix { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: 500; color: var(--text-hint); }
+  .error { font-size: 13px; color: #c0392b; margin-top: 5px; display: none; }
+  .hint { font-size: 12px; color: var(--text-hint); text-align: center; margin-top: .85rem; font-style: italic; }
+
+  /* Grade grid */
+  .grade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 1.25rem 0; }
+  .grade-btn {
+    padding: 1.1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    cursor: pointer; text-align: left; background: var(--bg); transition: all .15s; font-family: 'DM Sans', sans-serif;
+  }
+  .grade-btn:hover { border-color: var(--border-strong); }
+  .grade-btn.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .grade-btn .letter { font-family: 'DM Serif Display', serif; font-size: 32px; line-height: 1; }
+  .grade-btn .pct { font-size: 12px; color: var(--text-hint); margin-top: 4px; }
+  .grade-btn.selected .pct { color: rgba(255,255,255,.55); }
+
+  /* Category list (upcoming) */
+  .cat-list { display: flex; flex-direction: column; gap: 8px; margin: .75rem 0; }
+  .cat-btn {
+    display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
+    background: var(--bg); transition: all .15s; text-align: left; font-family: 'DM Sans', sans-serif;
+  }
+  .cat-btn:hover { border-color: var(--border-strong); }
+  .cat-btn.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .cat-btn .icon { font-size: 18px; width: 34px; height: 34px; background: var(--surface); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .cat-btn.selected .icon { background: rgba(255,255,255,.15); }
+  .cat-btn .name { font-size: 14px; font-weight: 500; }
+  .cat-btn .wt { font-size: 12px; color: var(--text-hint); }
+  .cat-btn.selected .wt { color: rgba(255,255,255,.55); }
+
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: .06em; text-transform: uppercase; margin-bottom: .4rem; }
+
+  /* Results */
+  .metric-row { display: flex; gap: 10px; margin-bottom: 1.25rem; }
+  .metric { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
+  .metric .lbl { font-size: 12px; color: var(--text-hint); margin-bottom: 4px; }
+  .metric .val { font-size: 24px; font-weight: 600; color: var(--text); }
+  .bar-wrap { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin: .25rem 0 1.25rem; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width .7s .1s; }
+
+  .result-box { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1.25rem; margin-bottom: .85rem; }
+  .result-big { font-family: 'DM Serif Display', serif; font-size: 40px; line-height: 1; color: var(--text); }
+  .result-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-top: .6rem; }
+
+  .alert { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 13px; line-height: 1.6; margin-top: .85rem; }
+  .alert-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+  .alert-ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+
+  .collab-box { background: var(--accent); color: var(--accent-fg); border-radius: var(--radius-sm); padding: 1.25rem; }
+  .collab-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .5; margin-bottom: .5rem; font-weight: 600; }
+  .collab-tip { font-size: 14px; font-style: italic; line-height: 1.65; opacity: .85; }
+
+  .divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+  /* Welcome extras */
+  .welcome-body { text-align: center; padding: .5rem 0; }
+  .tag-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 1.25rem 0 2rem; }
+  .tag { font-size: 12px; font-weight: 500; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; color: var(--text-secondary); }
+
+  @media (max-width: 440px) {
+    .card { padding: 1.5rem; }
+    .display { font-size: 24px; }
+    .grade-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- WELCOME -->
+  <div id="step-welcome" class="card step active">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+    </div>
+    <div class="welcome-body">
+      <div class="display">Grade Calculator</div>
+      <p>Build your grade blueprint step by step. Find out exactly what score you need to reach your goal!</p>
+      <div class="tag-row">
+        <span class="tag">📝 Assignments</span>
+        <span class="tag">🧪 Labs</span>
+        <span class="tag">📊 Projects</span>
+        <span class="tag">📄 Tests</span>
+        <span class="tag">🙋 Participation</span>
+      </div>
+      <button class="btn primary" onclick="gotoStep('categories', 0)">Start my blueprint &rarr;</button>
+    </div>
+  </div>
+
+  <!-- CATEGORY INPUT -->
+  <div id="step-categories" class="card step">
+    <button class="btn-back" onclick="catBack()">&larr; back</button>
+    <div class="step-meta">
+      <span class="step-num" id="cat-step-label">Step 1 of 5</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="cat-progress" style="width:20%"></div></div>
+    <div class="cat-header">
+      <div class="cat-icon-lg" id="cat-icon">📝</div>
+      <div class="cat-header-text">
+        <h2 id="cat-title">In-Class Assignments</h2>
+        <span class="weight-tag" id="cat-weight-tag">25% of grade</span>
+      </div>
+    </div>
+    <p>What is your current average in this category?</p>
+    <div class="input-wrap">
+      <input type="number" id="cat-input" min="0" max="100" placeholder="e.g. 85" oninput="clearErr()">
+      <span class="input-suffix">%</span>
+    </div>
+    <div class="error" id="cat-error">Please enter a number between 0 and 100.</div>
+    <div class="row" style="margin-top:.85rem">
+      <button class="btn primary" onclick="submitCat(false)">Next &rarr;</button>
+      <button class="btn ghost skip" onclick="submitCat(true)">Skip</button>
+    </div>
+    <p class="hint">No grade yet in this category? Click Skip!</p>
+  </div>
+
+  <!-- TARGET GRADE -->
+  <div id="step-target" class="card step">
+    <button class="btn-back" onclick="gotoStep('categories', 4)">&larr; back</button>
+    <h2>🎯 Goal setting</h2>
+    <p style="margin:.4rem 0 .25rem">What letter grade are you aiming for?</p>
+    <div class="grade-grid" id="grade-grid"></div>
+  </div>
+
+  <!-- UPCOMING TASK -->
+  <div id="step-upcoming" class="card step">
+    <button class="btn-back" onclick="gotoStep('target')">&larr; back</button>
+    <h2>✨ The missing piece</h2>
+    <p style="margin:.4rem 0 1.25rem">Which upcoming assignment are you planning for?</p>
+    <div class="field-label">Category</div>
+    <div class="cat-list" id="upcoming-cats"></div>
+    <div class="field-label" style="margin-top:1.25rem">Total points possible</div>
+    <div class="input-wrap">
+      <input type="number" id="pts-input" min="1" value="100" placeholder="e.g. 100">
+      <span class="input-suffix">pts</span>
+    </div>
+    <button class="btn primary" style="margin-top:1rem" onclick="calcResults()">Calculate my score &rarr;</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="step-results" class="card step">
+    <p style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-hint);margin-bottom:1.25rem">📋 Your blueprint</p>
+    <div class="metric-row">
+      <div class="metric"><div class="lbl">Current total</div><div class="val" id="res-current">—</div></div>
+      <div class="metric"><div class="lbl">Your goal</div><div class="val" id="res-goal">—</div></div>
+    </div>
+    <div class="bar-wrap"><div class="bar-fill" id="res-bar" style="width:0%"></div></div>
+    <div class="result-box">
+      <div class="result-big" id="res-needed">—</div>
+      <div class="result-desc" id="res-desc">—</div>
+      <div id="res-alert"></div>
+    </div>
+    <div class="collab-box">
+      <div class="collab-label">🤝 Collaboration bonus</div>
+      <div class="collab-tip" id="res-tip">—</div>
+    </div>
+    <div class="divider"></div>
+    <button class="btn ghost" onclick="resetAll()">&#8635; Start over</button>
+  </div>
+
+</div>
+
+<script>
+const CATS = [
+  { key:'assignments', name:'In-Class Assignments', weight:.25, icon:'📝', tip:"Try a 'Two-Minute Check' with a classmate before turning it in — read each other's answers aloud!" },
+  { key:'labs',        name:'Labs',                 weight:.25, icon:'🧪', tip:"Do a 'Data Double-Check' with your lab partner — compare your observations before writing your conclusion." },
+  { key:'projects',    name:'Projects',             weight:.25, icon:'📊', tip:"Split the research with a partner, then teach each other your sections — explaining it out loud helps it stick." },
+  { key:'tests',       name:'Tests & Quizzes',      weight:.15, icon:'📄', tip:"Quiz each other using flashcards or take turns asking questions from your notes." },
+  { key:'participation',name:'In-Class Participation',weight:.10, icon:'🙋', tip:"Set a personal goal to contribute at least two ideas during tomorrow's class discussion." },
+];
+const GRADES = [{l:'A',v:90},{l:'B',v:80},{l:'C',v:70},{l:'D',v:60}];
+let state = { averages:{}, targetPct:90, targetLetter:'A', upcomingKey:'assignments', totalPts:100 };
+let catIdx = 0;
+
+function show(id) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + id).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function gotoStep(id, idx) {
+  if (id === 'categories') { catIdx = idx || 0; renderCat(); }
+  if (id === 'target') { buildTargetGrid(); }
+  show(id);
+}
+
+function renderCat() {
+  const c = CATS[catIdx];
+  document.getElementById('cat-step-label').textContent = 'Step ' + (catIdx + 1) + ' of 5';
+  document.getElementById('cat-progress').style.width = ((catIdx + 1) / 5 * 100) + '%';
+  document.getElementById('cat-icon').textContent = c.icon;
+  document.getElementById('cat-title').textContent = c.name;
+  document.getElementById('cat-weight-tag').textContent = Math.round(c.weight * 100) + '% of grade';
+  const prev = state.averages[c.key];
+  document.getElementById('cat-input').value = (prev !== null && prev !== undefined) ? prev : '';
+  document.getElementById('cat-error').style.display = 'none';
+  setTimeout(() => document.getElementById('cat-input').focus(), 100);
+}
+
+function clearErr() { document.getElementById('cat-error').style.display = 'none'; }
+
+function submitCat(skip) {
+  const c = CATS[catIdx];
+  if (!skip) {
+    const v = parseFloat(document.getElementById('cat-input').value);
+    if (isNaN(v) || v < 0 || v > 100) { document.getElementById('cat-error').style.display = 'block'; return; }
+    state.averages[c.key] = v;
+  } else {
+    state.averages[c.key] = null;
+  }
+  if (catIdx < 4) { catIdx++; renderCat(); }
+  else { buildTargetGrid(); show('target'); }
+}
+
+function catBack() {
+  if (catIdx > 0) { catIdx--; renderCat(); }
+  else { show('welcome'); }
+}
+
+function buildTargetGrid() {
+  const g = document.getElementById('grade-grid');
+  g.innerHTML = '';
+  GRADES.forEach(gr => {
+    const b = document.createElement('button');
+    b.className = 'grade-btn' + (state.targetLetter === gr.l ? ' selected' : '');
+    b.innerHTML = '<div class="letter">' + gr.l + '</div><div class="pct">' + gr.v + '% or higher</div>';
+    b.onclick = () => { state.targetLetter = gr.l; state.targetPct = gr.v; buildUpcoming(); show('upcoming'); };
+    g.appendChild(b);
+  });
+}
+
+function buildUpcoming() {
+  const ul = document.getElementById('upcoming-cats');
+  ul.innerHTML = '';
+  CATS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cat-btn' + (state.upcomingKey === c.key ? ' selected' : '');
+    b.innerHTML = '<div class="icon">' + c.icon + '</div><div><div class="name">' + c.name + '</div><div class="wt">' + Math.round(c.weight * 100) + '% weight</div></div>';
+    b.onclick = () => {
+      state.upcomingKey = c.key;
+      document.querySelectorAll('#upcoming-cats .cat-btn').forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+    ul.appendChild(b);
+  });
+  document.getElementById('pts-input').value = state.totalPts;
+}
+
+function calcResults() {
+  state.totalPts = parseFloat(document.getElementById('pts-input').value) || 100;
+  const activeKeys = CATS.filter(c => state.averages[c.key] !== null && state.averages[c.key] !== undefined).map(c => c.key);
+  const upKey = state.upcomingKey;
+  const involved = [...new Set([...activeKeys, upKey])];
+  const totalW = involved.reduce((s, k) => { const c = CATS.find(x => x.key === k); return s + (c ? c.weight : 0); }, 0);
+  const rw = {};
+  involved.forEach(k => { const c = CATS.find(x => x.key === k); rw[k] = (c ? c.weight : 0) / totalW; });
+  let otherTotal = 0;
+  activeKeys.forEach(k => { if (k !== upKey) otherTotal += (state.averages[k] || 0) * rw[k]; });
+  const upW = rw[upKey] || 0.25;
+  const reqScore = (state.targetPct - otherTotal) / upW;
+  const reqPts = (reqScore / 100) * state.totalPts;
+  let curTotal = 0;
+  activeKeys.forEach(k => { curTotal += (state.averages[k] || 0) * rw[k]; });
+  const catObj = CATS.find(c => c.key === upKey);
+
+  document.getElementById('res-current').textContent = Math.round(curTotal * 10) / 10 + '%';
+  document.getElementById('res-goal').textContent = state.targetPct + '%';
+  document.getElementById('res-bar').style.width = Math.min(Math.round(curTotal), 100) + '%';
+  document.getElementById('res-needed').textContent = Math.round(reqScore * 10) / 10 + '%';
+  document.getElementById('res-desc').textContent =
+    "That's " + Math.round(reqPts * 10) / 10 + ' / ' + state.totalPts +
+    ' points on your next ' + catObj.name + ' to earn a ' + state.targetLetter + '.';
+
+  const alertEl = document.getElementById('res-alert');
+  if (reqScore <= 0) {
+    alertEl.innerHTML = '<div class="alert alert-ok">✅ You\'ve already secured your goal in this category — keep it up!</div>';
+  } else if (reqScore > 100) {
+    alertEl.innerHTML = '<div class="alert alert-warn">⚠️ This goal may be a stretch for one assignment. Focus on consistent growth across all categories and aim for your personal best!</div>';
+  } else {
+    alertEl.innerHTML = '';
+  }
+
+  document.getElementById('res-tip').textContent = '"' + catObj.tip + '"';
+  show('results');
+}
+
+function resetAll() {
+  state = { averages:{}, targetPct:90, targetLetter:'A', upcomingKey:'assignments', totalPts:100 };
+  catIdx = 0;
+  show('welcome');
+}
+</script>
+</body>
+</html>
